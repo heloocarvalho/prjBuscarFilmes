@@ -1,98 +1,115 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Button,
+  Image,
+  ScrollView,
+  StyleSheet,
+  ActivityIndicator,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+const API_KEY = "129b0e97";
 
 export default function HomeScreen() {
+  const [busca, setBusca] = useState("");
+  const [filme, setFilme] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function buscarFilme() {
+    if (!busca.trim()) return;
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        `https://www.omdbapi.com/?t=${encodeURIComponent(busca)}&apikey=${API_KEY}`,
+      );
+
+      const data = await response.json();
+
+      if (data.Response === "True") {
+        setFilme(data);
+      } else {
+        setFilme(null);
+        alert("Filme nãõ encontrado");
+      }
+    } catch (error) {
+      alert("Erro ao consultar a API");
+    }
+
+    setLoading(false);
+  }
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.titulo}>Busca de Filme</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <TextInput
+        style={styles.input}
+        placeholder="Digite o nome de um filme"
+        value={busca}
+        onChangeText={setBusca}
+      />
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      <Button title={"Buscar Filme"} onPress={buscarFilme} />
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
+
+      {filme && (
+        <View style={styles.card}>
+          <Image source={{ uri: filme.Poster }} style={styles.poster} />
+
+          <Text style={styles.movieTitle}>{filme.Title}</Text>
+
+          <Text>Ano: {filme.Year}</Text>
+          <Text>Genero: {filme.Genre}</Text>
+          <Text>Diretor: {filme.Director}</Text>
+          <Text>IMDb: {filme.imdbRating}</Text>
+
+          <Text style={styles.plot}>{filme.Plot}</Text>
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    padding: 20,
+    alignItems: "center",
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  titulo: {
+    fontSize: 28,
+    fontWeight: "bold",
+    marginBottom: 20,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  input: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 10,
   },
-  title: {
-    textAlign: 'center',
+  card: {
+    marginTop: 20,
+    alignItems: "center",
   },
-  code: {
-    textTransform: 'uppercase',
+  poster: {
+    width: 220,
+    height: 330,
+    borderRadius: 10,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  movieTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+    marginVertical: 10,
+    textAlign: "center",
+  },
+  plot: {
+    marginTop: 10,
+    textAlign: "justify",
   },
 });
